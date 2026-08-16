@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STR Investment Analyzer</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0f1117; color: #e8eaf0; min-height: 100vh; padding: 28px 24px; }
+
+h1 { font-size: 22px; font-weight: 700; color: #fff; margin-bottom: 3px; }
+.subtitle { font-size: 13px; color: #7c8299; margin-bottom: 24px; }
+
+/* Section headers */
+.sec-header { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: #6366f1; margin: 22px 0 12px; padding-left: 2px; border-left: 3px solid #6366f1; padding-left: 10px; }
+
+/* Cards */
+.card { background: #1a1d2e; border: 1px solid #2a2d3e; border-radius: 12px; padding: 18px 20px; overflow-x: auto; }
+.card h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: #7c8299; margin-bottom: 14px; }
+
+/* Grids */
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.g4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.full { grid-column: 1 / -1; }
+
+/* Slider inputs */
+.sl-card { background: #1a1d2e; border: 1px solid #2a2d3e; border-radius: 10px; padding: 13px 15px; }
+.sl-card label { font-size: 10px; text-transform: uppercase; letter-spacing: .07em; color: #7c8299; display: block; margin-bottom: 6px; }
+.sl-card .val { font-size: 17px; font-weight: 700; color: #fff; margin-bottom: 7px; }
+.sl-card .hint { font-size: 10px; color: #454860; margin-top: 6px; line-height: 1.4; }
+input[type=range] { width: 100%; accent-color: #6366f1; cursor: pointer; height: 4px; }
+
+/* Toggle switch */
+.toggle-row { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.toggle-label { font-size: 13px; color: #a0a8c0; }
+.toggle { position: relative; display: inline-block; width: 46px; height: 24px; }
+.toggle input { opacity: 0; width: 0; height: 0; }
+.slider-tog { position: absolute; cursor: pointer; top:0;left:0;right:0;bottom:0; background:#2a2d3e; border-radius:24px; transition:.2s; }
+.slider-tog:before { position:absolute; content:""; height:18px; width:18px; left:3px; bottom:3px; background:#7c8299; border-radius:50%; transition:.2s; }
+input:checked + .slider-tog { background: #6366f1; }
+input:checked + .slider-tog:before { transform: translateX(22px); background:#fff; }
+.tog-opt { font-size: 13px; font-weight: 600; }
+.tog-opt.active { color: #fff; }
+.tog-opt.inactive { color: #454860; }
+
+/* KPI cards */
+.kpi { background: #1a1d2e; border: 1px solid #2a2d3e; border-radius: 12px; padding: 16px 18px; }
+.kpi .label { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: #7c8299; margin-bottom: 8px; }
+.kpi .big { font-size: 26px; font-weight: 700; }
+.kpi .sub { font-size: 12px; color: #a0a8c0; margin-top: 5px; }
+.kpi .note { font-size: 10px; color: #454860; margin-top: 6px; line-height: 1.4; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th { text-align: left; padding: 7px 9px; font-size: 10px; text-transform: uppercase; letter-spacing: .07em; color: #7c8299; border-bottom: 1px solid #2a2d3e; white-space: nowrap; }
+td { padding: 8px 9px; border-bottom: 1px solid #1a1d2e; white-space: nowrap; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: #1e2235; }
+.right { text-align: right; }
+.bold { font-weight: 600; }
+
+/* Chart */
+.chart-wrap { position: relative; height: 220px; margin-top: 8px; }
+canvas { display: block; }
+
+/* Scenario tabs */
+.tabs { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+.tab { padding: 7px 15px; border-radius: 8px; font-size: 12px; font-weight: 500; cursor: pointer; border: 1px solid #2a2d3e; background: #1a1d2e; color: #7c8299; transition: all .15s; }
+.tab.active { background: #6366f1; border-color: #6366f1; color: #fff; }
+
+/* Tax box */
+.tax-box { background: #0d1f0d; border: 1px solid #1a3a1a; border-radius: 10px; padding: 16px 18px; }
+.tax-box .th { font-size: 10px; text-transform: uppercase; letter-spacing:.08em; color:#34d399; margin-bottom:10px; }
+.tax-row { display: flex; justify-content: space-between; align-items: baseline; padding: 5px 0; border-bottom: 1px solid #1a3a1a; font-size: 12px; }
+.tax-row:last-child { border-bottom: none; }
+.tax-row .tl { color: #a0a8c0; }
+.tax-row .tv { font-weight: 600; color: #34d399; }
+.tax-row.total { font-weight: 700; font-size: 14px; margin-top: 4px; padding-top:8px; }
+.tax-row.total .tl { color: #e8eaf0; }
+
+/* Compare box */
+.compare-box { background: #0d0d1f; border: 1px solid #1a1a3a; border-radius: 10px; padding: 16px 18px; }
+.compare-box .th { font-size: 10px; text-transform: uppercase; letter-spacing:.08em; color:#60a5fa; margin-bottom:10px; }
+
+/* Disclaimer */
+.disclaimer { font-size: 11px; color: #454860; margin-top: 20px; padding: 12px 15px; background:#1a1d2e; border-radius:8px; border:1px solid #2a2d3e; line-height:1.5; }
+
+.green { color: #34d399; }
+.red { color: #f87171; }
+.blue { color: #60a5fa; }
+.purple { color: #a78bfa; }
+.yellow { color: #fbbf24; }
+.dim { color: #7c8299; }
+
+@media (max-width: 700px) { .g2,.g3,.g4 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<h1>STR Investment Analyzer</h1>
+<p class="subtitle">Short-term rental return modeling · cash vs. financed · depreciation tax savings · opportunity cost</p>
+
+<!-- Scenario Tabs -->
+<div class="tabs">
+  <div class="tab active" id="tab-base" onclick="setScenario('base')">Base Case</div>
+  <div class="tab" id="tab-bear" onclick="setScenario('bear')">Bear Case</div>
+  <div class="tab" id="tab-bull" onclick="setScenario('bull')">Bull Case</div>
+  <div class="tab" id="tab-custom" onclick="setScenario('custom')">Custom</div>
+</div>
+
+<!-- ── SECTION 1: PROPERTY ── -->
+<div class="sec-header">Property & Revenue</div>
+<div class="g4">
+  <div class="sl-card">
+    <label>All-In Purchase / Build Cost</label>
+    <div class="val" id="lbl-cost">$550,000</div>
+    <input type="range" id="sl-cost" min="50000" max="3000000" step="10000" value="550000" oninput="update(true)">
+    <div class="hint">Purchase price or total build cost including land</div>
+  </div>
+  <div class="sl-card">
+    <label>Furnishing Budget</label>
+    <div class="val" id="lbl-furn">$25,000</div>
+    <input type="range" id="sl-furn" min="5000" max="150000" step="2500" value="25000" oninput="update(true)">
+    <div class="hint">Furniture, appliances, décor, hot tub, etc.</div>
+  </div>
+  <div class="sl-card">
+    <label>ADR (Avg Daily Rate)</label>
+    <div class="val" id="lbl-adr">$260</div>
+    <input type="range" id="sl-adr" min="75" max="1500" step="5" value="260" oninput="update(true)">
+    <div class="hint">Nightly rate excluding cleaning fees</div>
+  </div>
+  <div class="sl-card">
+    <label>Occupancy Rate</label>
+    <div class="val" id="lbl-occ">53%</div>
+    <input type="range" id="sl-occ" min="20" max="85" step="1" value="53" oninput="update(true)">
+    <div class="hint">% of nights booked annually</div>
+  </div>
+  <div class="sl-card">
+    <label>Annual Revenue Growth</label>
+    <div class="val" id="lbl-revgrow">2.5%</div>
+    <input type="range" id="sl-revgrow" min="0" max="10" step="0.5" value="2.5" oninput="update(true)">
+    <div class="hint">Rate revenue grows yr 2–5</div>
+  </div>
+  <div class="sl-card">
+    <label>Ramp-Up Discount (Yr 1)</label>
+    <div class="val" id="lbl-ramp">20%</div>
+    <input type="range" id="sl-ramp" min="0" max="50" step="5" value="20" oninput="update(true)">
+    <div class="hint">New listings rarely hit full occupancy immediately</div>
+  </div>
+  <div class="sl-card">
+    <label>Annual Appreciation</label>
+    <div class="val" id="lbl-appr">6%</div>
+    <input type="range" id="sl-appr" min="0" max="15" step="0.5" value="6" oninput="update(true)">
+    <div class="hint">Expected property value growth per year</div>
+  </div>
+  <div class="sl-card">
+    <label>Property Tax Rate</label>
+    <div class="val" id="lbl-ptax">0.70%</div>
+    <input type="range" id="sl-ptax" min="0.3" max="3.0" step="0.05" value="0.70" oninput="update(true)">
+    <div class="hint">Annual property tax as % of purchase price</div>
+  </div>
+</div>
+
+<!-- ── SECTION 2: EXPENSES ── -->
+<div class="sec-header">Operating Expenses</div>
+<div class="g4">
+  <div class="sl-card">
+    <label>Property Management Fee</label>
+    <div class="val" id="lbl-mgmt">22%</div>
+    <input type="range" id="sl-mgmt" min="0" max="35" step="1" value="22" oninput="update(true)">
+    <div class="hint">0% = self-managed · 20–30% = full PM</div>
+  </div>
+  <div class="sl-card">
+    <label>Platform / Channel Fee</label>
+    <div class="val" id="lbl-chan">3%</div>
+    <input type="range" id="sl-chan" min="0" max="8" step="0.5" value="3" oninput="update(true)">
+    <div class="hint">Airbnb host fee typically ~3%</div>
+  </div>
+  <div class="sl-card">
+    <label>Utilities (% of revenue)</label>
+    <div class="val" id="lbl-util">7%</div>
+    <input type="range" id="sl-util" min="2" max="20" step="1" value="7" oninput="update(true)">
+    <div class="hint">Electric, water, internet, trash</div>
+  </div>
+  <div class="sl-card">
+    <label>Maintenance (% of revenue)</label>
+    <div class="val" id="lbl-maint">5%</div>
+    <input type="range" id="sl-maint" min="1" max="15" step="1" value="5" oninput="update(true)">
+    <div class="hint">Repairs, cleaning supplies, landscaping</div>
+  </div>
+  <div class="sl-card">
+    <label>Insurance (annual $)</label>
+    <div class="val" id="lbl-ins">$4,400</div>
+    <input type="range" id="sl-ins" min="500" max="25000" step="250" value="4400" oninput="update(true)">
+    <div class="hint">STR/vacation rental policy; higher than standard HO</div>
+  </div>
+  <div class="sl-card">
+    <label>Supplies / Fixed Costs (annual $)</label>
+    <div class="val" id="lbl-suppl">$2,400</div>
+    <input type="range" id="sl-suppl" min="500" max="15000" step="250" value="2400" oninput="update(true)">
+    <div class="hint">Toiletries, linens, consumables, subscriptions</div>
+  </div>
+  <div class="sl-card">
+    <label>CapEx Reserve (% of revenue)</label>
+    <div class="val" id="lbl-capex">3%</div>
+    <input type="range" id="sl-capex" min="0" max="10" step="0.5" value="3" oninput="update(true)">
+    <div class="hint">Appliance replacement, furniture refresh</div>
+  </div>
+  <div class="sl-card">
+    <label>HOA / POA Fees (annual $)</label>
+    <div class="val" id="lbl-hoa">$0</div>
+    <input type="range" id="sl-hoa" min="0" max="24000" step="100" value="0" oninput="update(true)">
+    <div class="hint">Regime, POA, or amenity dues; inflated annually</div>
+  </div>
+  <div class="sl-card">
+    <label>Expense Inflation Rate</label>
+    <div class="val" id="lbl-einfl">2%</div>
+    <input type="range" id="sl-einfl" min="0" max="6" step="0.5" value="2" oninput="update(true)">
+    <div class="hint">Annual increase in fixed costs</div>
+  </div>
+</div>
+
+<!-- ── SECTION 3: FINANCING ── -->
+<div class="sec-header">Financing</div>
+<div class="toggle-row">
+  <span class="tog-opt" id="tog-cash">💵 Cash Purchase</span>
+  <label class="toggle">
+    <input type="checkbox" id="tog-finance" onchange="update(true)" checked>
+    <span class="slider-tog"></span>
+  </label>
+  <span class="tog-opt" id="tog-loan">🏦 Financed</span>
+</div>
+<div class="g4" id="finance-sliders">
+  <div class="sl-card">
+    <label>Down Payment</label>
+    <div class="val" id="lbl-dp">25%</div>
+    <input type="range" id="sl-dp" min="5" max="100" step="5" value="25" oninput="update(true)">
+    <div class="hint">100% = cash purchase (same as toggle)</div>
+  </div>
+  <div class="sl-card">
+    <label>Interest Rate</label>
+    <div class="val" id="lbl-rate">7.5%</div>
+    <input type="range" id="sl-rate" min="3.0" max="12.0" step="0.25" value="7.5" oninput="update(true)">
+    <div class="hint">Investment / DSCR loan rate</div>
+  </div>
+  <div class="sl-card">
+    <label>Loan Term</label>
+    <div class="val" id="lbl-term">30 yrs</div>
+    <input type="range" id="sl-term" min="10" max="30" step="5" value="30" oninput="update(true)">
+    <div class="hint">10, 15, 20, or 30 year amortization</div>
+  </div>
+  <div class="sl-card">
+    <label>Closing Costs</label>
+    <div class="val" id="lbl-close">2.5%</div>
+    <input type="range" id="sl-close" min="0" max="6" step="0.25" value="2.5" oninput="update(true)">
+    <div class="hint">Title, recording, attorney; add lender fees if financed. Cash buyers trend lower</div>
+  </div>
+</div>
+
+<!-- ── SECTION 4: TAX & OPPORTUNITY COST ── -->
+<div class="sec-header">Tax & Opportunity Cost</div>
+<div class="g4">
+  <div class="sl-card">
+    <label>Your Marginal Tax Rate</label>
+    <div class="val" id="lbl-taxrate">37%</div>
+    <input type="range" id="sl-taxrate" min="10" max="50" step="1" value="37" oninput="update(true)">
+    <div class="hint">Federal + state combined marginal rate</div>
+  </div>
+  <div class="sl-card">
+    <label>Building Value (for depreciation)</label>
+    <div class="val" id="lbl-bldg">80%</div>
+    <input type="range" id="sl-bldg" min="50" max="95" step="5" value="80" oninput="update(true)">
+    <div class="hint">% of cost allocated to structure (not land)</div>
+  </div>
+  <div class="sl-card">
+    <label>Stock Market Return (annual)</label>
+    <div class="val" id="lbl-mkt">10%</div>
+    <input type="range" id="sl-mkt" min="0" max="20" step="0.5" value="10" oninput="update(true)">
+    <div class="hint">S&P 500 historical avg ~10% · adj. for risk</div>
+  </div>
+  <div class="sl-card">
+    <label>Capital Gains Tax Rate</label>
+    <div class="val" id="lbl-cgtax">20%</div>
+    <input type="range" id="sl-cgtax" min="0" max="37" step="1" value="20" oninput="update(true)">
+    <div class="hint">Long-term CG rate; only applied if modeling a yr-5 sale</div>
+  </div>
+  <div class="sl-card">
+    <label>Cost Seg Carve-Out % of Building</label>
+    <div class="val" id="lbl-costseg">27%</div>
+    <input type="range" id="sl-costseg" min="0" max="60" step="1" value="27" oninput="update(true)">
+    <div class="hint">Portion reclassified to 5/7/15-yr property. Typically 20–35% for a furnished STR. The shell is NOT bonus-eligible</div>
+  </div>
+  <div class="sl-card">
+    <label>Month Placed In Service</label>
+    <div class="val" id="lbl-pis">Jun</div>
+    <input type="range" id="sl-pis" min="1" max="12" step="1" value="6" oninput="update(true)">
+    <div class="hint">Mid-month convention §168(d)(2): yr-1 shell depreciation only. Bonus is never prorated</div>
+  </div>
+  <div class="sl-card">
+    <label>Selling Costs (at exit)</label>
+    <div class="val" id="lbl-sellcost">6%</div>
+    <input type="range" id="sl-sellcost" min="0" max="10" step="0.5" value="6" oninput="update(true)">
+    <div class="hint">Commission + closing; only applied if modeling a yr-5 sale</div>
+  </div>
+</div>
+
+
+<div class="toggle-row">
+  <span class="tog-opt" id="tog-passive">🚫 Passive — losses suspended (§469)</span>
+  <label class="toggle">
+    <input type="checkbox" id="tog-matpart" onchange="update(true)" checked>
+    <span class="slider-tog"></span>
+  </label>
+  <span class="tog-opt" id="tog-active">✅ Material participation — offsets ordinary income</span>
+  <span style="font-size:10px;color:#454860;margin-left:12px">Note: at a full-service management fee the "100 hrs &amp; more than anyone else" test (Reg. §1.469-5T(a)(3)) is unlikely — a full-service PM will out-hour you. The 500-hr test may be the only route.</span>
+</div>
+<div class="toggle-row">
+  <span class="tog-opt" id="tog-hold">🔒 Hold both (no sale)</span>
+  <label class="toggle">
+    <input type="checkbox" id="tog-sale" onchange="update(true)">
+    <span class="slider-tog"></span>
+  </label>
+  <span class="tog-opt" id="tog-liq">💸 Liquidate both at Yr 5</span>
+</div>
+
+<!-- ── KPI ROW ── -->
+<div class="sec-header">Key Metrics</div>
+<div class="g4" id="kpi-row"></div>
+
+<!-- ── TAX SAVINGS + OPPORTUNITY COST ── -->
+<div class="g2" style="margin-bottom:14px">
+  <div class="tax-box">
+    <div class="th">💰 Depreciation Basis &amp; Tax Effect (100% Bonus — 2026 Rule)</div>
+    <div id="tax-detail"></div>
+  </div>
+  <div class="compare-box">
+    <div class="th">📈 Cash vs. Market: 5-Year Opportunity Cost Analysis</div>
+    <div id="opp-detail"></div>
+  </div>
+</div>
+
+<!-- ── CASH FLOW TABLE + CHART ── -->
+<div class="g2" style="margin-bottom:14px">
+  <div class="card">
+    <h2>Year-by-Year Cash Flow</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Yr</th>
+          <th class="right">Gross Rev</th>
+          <th class="right">Op Exp</th>
+          <th class="right">NOI</th>
+          <th class="right">Debt Svc</th>
+          <th class="right">Pre-Tax CF</th>
+          <th class="right">Taxable Inc</th>
+          <th class="right">Tax</th>
+          <th class="right">After-Tax CF</th>
+          <th class="right">CoC</th>
+        </tr>
+      </thead>
+      <tbody id="cf-body"></tbody>
+    </table>
+  </div>
+  <div class="card">
+    <h2>5-Year Equity & Return Build</h2>
+    <div class="chart-wrap"><canvas id="chart"></canvas></div>
+    <div style="font-size:10px;color:#454860;margin-top:8px">Bars show cumulative appreciation, principal paydown, and after-tax cash flow by year-end. Excludes sunk furnishings/closing and any exit costs.</div>
+  </div>
+</div>
+
+<!-- ── TOTAL RETURN SUMMARY ── -->
+<div class="card" style="margin-bottom:14px">
+  <h2>5-Year Total Return Summary</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Component</th>
+        <th class="right">Amount</th>
+        <th class="right">% of Cash Invested</th>
+        <th class="right">Notes</th>
+      </tr>
+    </thead>
+    <tbody id="summary-body"></tbody>
+  </table>
+</div>
+
+<div class="disclaimer">
+  ⚠️ <strong>For planning purposes only — not financial or tax advice.</strong> Depreciation tax savings assume you qualify as a real estate professional or meet the STR material participation test under IRC § 469. Actual tax treatment depends on your specific situation; consult a CPA. Stock market comparison uses simple compounding and does not account for sequence-of-returns risk. Always consult a licensed financial advisor before making investment decisions.
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script>
+let chartInst = null;
+
+const scenarios = {
+  base: { cost:550000, furn:25000, adr:260, occ:53, revgrow:2.5, ramp:20, appr:6, ptax:0.70, mgmt:22, chan:3, util:7, maint:5, ins:4400, suppl:2400, capex:3, hoa:0, einfl:2, dp:25, rate:7.5, term:30, close:2.5, taxrate:37, bldg:80, mkt:10, cgtax:20, costseg:27, pis:6, sellcost:6, financed:true },
+  bear: { cost:650000, furn:30000, adr:210, occ:45, revgrow:1.5, ramp:30, appr:3, ptax:0.90, mgmt:25, chan:3, util:9, maint:7, ins:5500, suppl:3000, capex:4, hoa:0, einfl:3, dp:25, rate:9.0, term:30, close:3.0, taxrate:37, bldg:80, mkt:10, cgtax:20, costseg:27, pis:6, sellcost:6, financed:true },
+  bull: { cost:500000, furn:20000, adr:320, occ:63, revgrow:4.0, ramp:15, appr:9, ptax:0.60, mgmt:20, chan:3, util:6, maint:4, ins:3800, suppl:2000, capex:2, hoa:0, einfl:1.5, dp:25, rate:6.5, term:30, close:2.0, taxrate:37, bldg:80, mkt:10, cgtax:20, costseg:27, pis:6, sellcost:6, financed:true },
+};
+
+function fmt(n, dec=0) {
+  if (n === undefined || n === null) return '—';
+  const abs = Math.abs(n), sign = n < 0 ? '-' : '';
+  if (abs >= 1000000) return sign + '$' + (abs/1000000).toFixed(2) + 'M';
+  if (abs >= 1000)    return sign + '$' + Math.round(abs/1000) + 'K';
+  return sign + '$' + abs.toFixed(dec);
+}
+function pct(n, dec=1) { return (n*100).toFixed(dec) + '%'; }
+function clr(n) { return n >= 0 ? '#34d399' : '#f87171'; }
+// Reads a slider by its short name: sl('cost') -> element #sl-cost
+function sl(id) {
+  const el = document.getElementById('sl-' + id);
+  if (!el) { console.warn('Missing slider: #sl-' + id); return 0; }
+  return +el.value;
+}
+// Safe text setter so one bad id can't abort the whole render
+function setTxt(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = val; else console.warn('Missing label: #' + id);
+}
+
+function setScenario(s) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + s).classList.add('active');
+  if (s === 'custom') { update(); return; }
+  const sc = scenarios[s];
+  const fields = ['cost','furn','adr','occ','revgrow','ramp','appr','ptax','mgmt','chan','util','maint','ins','suppl','capex','hoa','einfl','dp','rate','term','close','taxrate','bldg','mkt','cgtax','costseg','pis','sellcost'];
+  fields.forEach(f => { const el = document.getElementById('sl-'+f); if(el) el.value = sc[f]; });
+  document.getElementById('tog-finance').checked = sc.financed;
+  update();
+}
+
+function update(fromUser) {
+  // Dragging any control puts us in Custom mode
+  if (fromUser) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    const ct = document.getElementById('tab-custom');
+    if (ct) ct.classList.add('active');
+  }
+  const financed  = document.getElementById('tog-finance').checked;
+  // Fixed assumption: average guest stay <=7 nights. That means (a) transient
+  // use under §168(e)(2)(A), so 39-yr nonresidential depreciation, and (b) not
+  // a rental activity under Reg. §1.469-1T(e)(3)(ii)(A), so material
+  // participation can make losses non-passive without REPS.
+  const transient = true;
+  const notRental = true;
+  const matPart   = document.getElementById('tog-matpart').checked;
+
+  // Toggle label styling
+  document.getElementById('tog-cash').style.color = !financed ? '#fff' : '#454860';
+  document.getElementById('tog-loan').style.color = financed ? '#fff' : '#454860';
+  document.getElementById('finance-sliders').style.opacity = financed ? '1' : '0.4';
+  const tas = document.getElementById('tog-sale').checked;
+
+  document.getElementById('tog-passive').style.color = !matPart ? '#fbbf24' : '#454860';
+  document.getElementById('tog-active').style.color  =  matPart ? '#fff' : '#454860';
+  document.getElementById('tog-hold').style.color = !tas ? '#fff' : '#454860';
+  document.getElementById('tog-liq').style.color  =  tas ? '#fff' : '#454860';
+
+  // Read all inputs
+  const cost    = sl('cost');
+  const furn    = sl('furn');
+  const adr     = sl('adr');
+  const occ     = sl('occ') / 100;
+  const revgrow = sl('revgrow') / 100;
+  const ramp    = sl('ramp') / 100;
+  const appr    = sl('appr') / 100;
+  const ptaxPct = sl('ptax') / 100;
+  const mgmtPct = sl('mgmt') / 100;
+  const chanPct = sl('chan') / 100;
+  const utilPct = sl('util') / 100;
+  const maintPct= sl('maint') / 100;
+  const ins     = sl('ins');
+  const suppl   = sl('suppl');
+  const capexPct= sl('capex') / 100;
+  const hoa     = sl('hoa');
+  const einfl   = sl('einfl') / 100;
+  const dpPct   = financed ? sl('dp') / 100 : 1.0;
+  const rate    = sl('rate') / 100;
+  const term    = sl('term');
+  const closePct= sl('close') / 100;
+  const taxRate = sl('taxrate') / 100;
+  const bldgPct = sl('bldg') / 100;
+  const mktRet  = sl('mkt') / 100;
+  const cgTax   = sl('cgtax') / 100;
+  const csPct   = sl('costseg') / 100;
+  const sellPct = sl('sellcost') / 100;
+  const taxAtSale = document.getElementById('tog-sale').checked;
+
+  // Update labels
+  setTxt('lbl-cost', fmt(cost));
+  setTxt('lbl-furn', fmt(furn));
+  setTxt('lbl-adr', '$' + sl('adr'));
+  setTxt('lbl-occ', sl('occ') + '%');
+  setTxt('lbl-revgrow', sl('revgrow') + '%');
+  setTxt('lbl-ramp', sl('ramp') + '%');
+  setTxt('lbl-appr', sl('appr') + '%');
+  setTxt('lbl-ptax', sl('ptax').toFixed(2) + '%');
+  setTxt('lbl-mgmt', sl('mgmt') + '%');
+  setTxt('lbl-chan', sl('chan') + '%');
+  setTxt('lbl-util', sl('util') + '%');
+  setTxt('lbl-maint', sl('maint') + '%');
+  setTxt('lbl-ins', fmt(ins));
+  setTxt('lbl-suppl', fmt(suppl));
+  setTxt('lbl-capex', sl('capex') + '%');
+  setTxt('lbl-hoa', fmt(hoa));
+  setTxt('lbl-einfl', sl('einfl') + '%');
+  setTxt('lbl-dp', financed ? sl('dp') + '%' : '100% (Cash)');
+  setTxt('lbl-rate', sl('rate') + '%');
+  setTxt('lbl-term', sl('term') + ' yrs');
+  setTxt('lbl-close', sl('close') + '%');
+  setTxt('lbl-taxrate', sl('taxrate') + '%');
+  setTxt('lbl-bldg', sl('bldg') + '%');
+  setTxt('lbl-mkt', sl('mkt') + '%');
+  setTxt('lbl-cgtax', sl('cgtax') + '%');
+  setTxt('lbl-costseg', sl('costseg') + '%');
+  setTxt('lbl-pis', ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][sl('pis')-1]);
+  setTxt('lbl-sellcost', sl('sellcost') + '%');
+
+  // ── Cash invested ──
+  const dp         = cost * dpPct;
+  const closingCost= cost * closePct;   // title/recording/attorney apply either way
+  const totalCash  = dp + furn + closingCost; // total out of pocket
+
+  // ── Loan ──
+  const loan = cost - dp;
+  const monthlyRate = rate / 12;
+  const nMonths = term * 12;
+  const monthlyPmt = loan > 0
+    ? loan * (monthlyRate * Math.pow(1+monthlyRate, nMonths)) / (Math.pow(1+monthlyRate, nMonths) - 1)
+    : 0;
+  const annualDebt = monthlyPmt * 12;
+
+  // ── RevPAN ──
+  const revPAN = adr * occ;
+
+  // ── Depreciation schedule (computed before the loop; the annual figures
+  //    feed each year's taxable income) ──
+  // Acquisition closing costs (title, recording, attorney, transfer tax) are
+  // capitalized into basis and depreciate with the building. NOTE: loan
+  // origination/points are NOT basis — they amortize over the loan term.
+  const acqBasis    = cost + closingCost;
+  const landValue   = acqBasis * (1 - bldgPct);  // land: never depreciable
+  const bldgValue   = acqBasis * bldgPct;        // structure basis
+  const shellLife   = transient ? 39 : 27.5;
+  const csCarve     = bldgValue * csPct;       // 5/7/15-yr, 100% bonus in 2026
+  const shell       = bldgValue - csCarve;     // shell: never bonus-eligible
+  const shellAnnual = shell / shellLife;
+  const pisMonth    = sl('pis');
+  const pisFactor   = (12 - pisMonth + 0.5) / 12;   // mid-month convention
+  const shellYr1    = shellAnnual * pisFactor;
+  const furnDepr    = furn;                    // 5-7 yr, bonus-eligible
+  const bonusYr1    = csCarve + furnDepr;      // fully expensed in year 1
+  const yr1Depr     = bonusYr1 + shellYr1;
+  const deprFor     = yr => yr === 1 ? yr1Depr : shellAnnual;
+  // Furnishings are assumed trashed at yr 5: basis already 0, $0 realized, so
+  // no gain and no §1245 recapture. They are excluded from the property's
+  // basis and recapture pools below — only the real property is sold.
+  const shellDepr5  = shellYr1 + shellAnnual * 4;
+
+  // ── Year-by-year model ──
+  const years = [];
+  let propVal = cost;
+  let loanBal = loan;
+  let cumCF = 0, cumPrincipal = 0, cumATCF = 0, cumTaxEffect = 0, cumCapex = 0;
+  let suspendedLoss = 0;   // §469 passive loss carryforward
+  const ptaxAnnual = cost * ptaxPct;
+
+  for (let yr = 1; yr <= 5; yr++) {
+    const revMult = yr === 1 ? (1 - ramp) : Math.pow(1 + revgrow, yr - 1);
+    const grossRev = revPAN * 365 * revMult;
+    const infMult = Math.pow(1 + einfl, yr - 1);
+
+    const opMgmt  = grossRev * mgmtPct;
+    const opChan  = grossRev * chanPct;
+    const opUtil  = grossRev * utilPct;
+    const opMaint = grossRev * maintPct;
+    const opCapex = grossRev * capexPct;
+    const opIns   = ins * infMult;
+    const opSuppl = suppl * infMult;
+    const opHoa   = hoa * infMult;
+    const opPtax  = ptaxAnnual * infMult;
+    const totalExp = opMgmt + opChan + opUtil + opMaint + opCapex + opIns + opSuppl + opHoa + opPtax;
+    const noi = grossRev - totalExp;
+    const netCF = noi - annualDebt;
+
+    // Principal paydown
+    let annualPrincipal = 0;
+    let bal = loanBal;
+    if (loan > 0) {
+      for (let m = 0; m < 12; m++) {
+        const interest = bal * monthlyRate;
+        const principal = monthlyPmt - interest;
+        annualPrincipal += principal;
+        bal -= principal;
+      }
+    }
+    loanBal = bal;
+    const annualInterest = annualDebt - annualPrincipal;   // deductible portion
+
+    // Taxable income. CapEx is treated as actually spent on 5-7 yr §1245
+    // property (appliances, furniture refresh, electronics), so it is fully
+    // expensed via bonus in the year incurred — no add-back. Principal is
+    // never deductible; only interest is.
+    const deprYr = deprFor(yr);
+    cumCapex += opCapex;
+    const taxableIncome = noi - annualInterest - deprYr;
+
+    let taxOwed = 0, taxBenefit = 0;
+    if (taxableIncome > 0) {
+      // suspended passive losses release against later passive income first
+      const absorbed = Math.min(suspendedLoss, taxableIncome);
+      suspendedLoss -= absorbed;
+      taxOwed = (taxableIncome - absorbed) * taxRate;
+    } else if (taxableIncome < 0) {
+      if (matPart) taxBenefit = -taxableIncome * taxRate;
+      else suspendedLoss += -taxableIncome;                 // banked until disposition
+    }
+    const taxEffect = taxBenefit - taxOwed;
+    const afterTaxCF = netCF + taxEffect;
+
+    cumPrincipal += annualPrincipal;
+    propVal = propVal * (1 + appr);
+    cumCF += netCF;
+    cumATCF += afterTaxCF;
+    cumTaxEffect += taxEffect;
+
+    years.push({ yr, grossRev, totalExp, noi, netCF, cumCF, propVal, loanBal, annualPrincipal,
+                 cumPrincipal, annualDebt, annualInterest, deprYr, taxableIncome,
+                 taxOwed, taxBenefit, taxEffect, afterTaxCF, cumATCF, cumTaxEffect });
+  }
+
+  const y1 = years[0];
+  const y5 = years[4];
+  const cocY1 = y1.afterTaxCF / totalCash;
+  const apprGain5 = y5.propVal - cost;
+  const equityGain5 = apprGain5 + y5.cumPrincipal;
+  // Tax is now inside each year's cash flow, so the headline return is built
+  // from AFTER-TAX operating cash flow — never add a separate tax-savings term.
+  const totalTaxEffect  = y5.cumTaxEffect;          // net benefit/(liability), yrs 1-5
+  const suspended       = suspendedLoss * taxRate;  // released on disposition
+
+  // ── Depreciation ──
+  // Bonus (§168(k)) reaches only property with a ≤20-yr recovery period. The
+  // structure itself is 27.5-yr property; only the cost-seg carve-out qualifies.
+  // ── Opportunity cost: one dollar stream, two destinations ──
+  // Contributions = cash the deal demands (t0 outlay, plus any year it bleeds).
+  // Distributions = cash the deal returns (positive CF + depreciation savings).
+  // The market path receives the identical contributions; the STR path
+  // reinvests its distributions at the same market rate. Both compound to yr 5.
+  const g = 1 + mktRet;
+  let contribFV  = totalCash * Math.pow(g, 5);
+  let totalContrib = totalCash;
+  let distribFV  = 0;
+
+  years.forEach(y => {
+    const f = Math.pow(g, 5 - y.yr);           // end of yr t -> end of yr 5
+    if (y.afterTaxCF < 0) { contribFV += (-y.afterTaxCF) * f; totalContrib += -y.afterTaxCF; }
+    else                  { distribFV += y.afterTaxCF * f; }
+  });
+
+  const strEquityY5 = y5.propVal - y5.loanBal;
+
+  let strTotalValue5, stockAfterTax, saleDetail = null;
+  if (taxAtSale) {
+    const sellCost  = y5.propVal * sellPct;
+    // Acquisition closing costs are capitalized into basis, not expensed
+    // Only the real property is sold. Furnishings are abandoned (excluded).
+    // CapEx added basis then was fully expensed, so it nets out of basis but
+    // still recaptures as §1245.
+    // Furnishings and CapEx-funded appliances convey with the property at no
+    // allocated value: $0 realized against $0 basis, so no gain and no §1245
+    // recapture on either. They add basis then fully expense, netting to zero.
+    const deprProp  = csCarve + shellDepr5;
+    const adjBasis  = acqBasis - deprProp;
+    const totalGain = y5.propVal - sellCost - adjBasis;
+    // §1245 (cost-seg carve-out + furnishings) recaptures FIRST, at ordinary
+    // rates, up to available gain. Only what remains falls to unrecaptured
+    // §1250 (shell straight-line, capped at 25%), then to LTCG.
+    const ord1245   = csCarve;   // cost-seg carve-out only — land improvements,
+                                 // electrical, plumbing, millwork all convey with value
+    const sl1250    = shellDepr5;           // shell straight-line
+    // A sale below adjusted basis is a §1231 loss, deductible against
+    // ordinary income. Previously this produced zero benefit.
+    const lossBenefit = totalGain < 0 ? -totalGain * taxRate : 0;
+    const gainAvail = Math.max(totalGain, 0);
+    const amt1245   = Math.min(ord1245, gainAvail);
+    const amt1250   = Math.min(sl1250, gainAvail - amt1245);
+    const capGain   = Math.max(gainAvail - amt1245 - amt1250, 0);
+    const recapGain = amt1245 + amt1250;
+    const recapOrd  = amt1245 * taxRate;
+    const recap1250 = amt1250 * Math.min(0.25, taxRate);
+    const recapTax  = recapOrd + recap1250;
+    const cgTaxProp = capGain * cgTax;
+    const netProceeds = y5.propVal - sellCost - y5.loanBal - recapTax - cgTaxProp + suspended + lossBenefit;
+    strTotalValue5 = netProceeds + distribFV;
+    const mktGain  = contribFV - totalContrib;
+    stockAfterTax  = contribFV - Math.max(mktGain, 0) * cgTax;
+    saleDetail = { sellCost, recapTax, recapOrd, recap1250, cgTaxProp, netProceeds, suspended, lossBenefit, totalGain,
+                   recapGain, capGain, amt1245, amt1250,
+                   mktTax: Math.max(mktGain,0)*cgTax };
+  } else {
+    strTotalValue5 = strEquityY5 + distribFV;
+    stockAfterTax  = contribFV;                // unsold, so untaxed — same as STR
+  }
+  const strVsStock = strTotalValue5 - stockAfterTax;
+
+  // ── Headline return ──
+  // Tracks the hold/liquidate toggle: under liquidation the exit costs and
+  // taxes are real money, so the KPI must reflect net proceeds, not gross
+  // equity. Furnishings and closing costs are consumed, never recovered.
+  const terminalEquity = taxAtSale ? saleDetail.netProceeds : strEquityY5;
+  const sunkCosts      = furn + closingCost;
+  const exitDrag       = taxAtSale ? (saleDetail.sellCost + saleDetail.recapTax + saleDetail.cgTaxProp - saleDetail.lossBenefit) : 0;
+  const totalReturnAll = terminalEquity + y5.cumATCF - totalCash;
+  const totalReturnPctAll = totalReturnAll / totalCash;
+  const annualizedAll  = Math.pow(Math.max(totalReturnPctAll + 1, 0.001), 1/5) - 1;
+
+  // ── KPI cards ──
+  document.getElementById('kpi-row').innerHTML = `
+    <div class="kpi">
+      <div class="label">Cash Invested</div>
+      <div class="big" style="color:#a78bfa">${fmt(totalCash)}</div>
+      <div class="sub">${financed ? 'Down pmt' : 'Purchase'} ${fmt(dp)} + Furnishings ${fmt(furn)} + Closing ${fmt(closingCost)}</div>
+      <div class="note">${financed ? 'Financed at ' + sl('rate') + '% · ' + sl('term') + '-yr loan' : 'All-cash purchase'}</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Year 1 Cash-on-Cash (after tax)</div>
+      <div class="big" style="color:${clr(cocY1)}">${pct(cocY1)}</div>
+      <div class="sub">Pre-tax ${fmt(y1.netCF)} · tax ${fmt(y1.taxEffect)} → <span style="color:${clr(y1.afterTaxCF)}">${fmt(y1.afterTaxCF)}</span></div>
+      <div class="note">Includes ${sl('ramp')}% ramp-up discount · improves yr 2+</div>
+    </div>
+    <div class="kpi">
+      <div class="label">5-Year Total Return</div>
+      <div class="big green">${fmt(totalReturnAll)}</div>
+      <div class="sub">${pct(totalReturnPctAll)} total · ~${pct(annualizedAll)} annualized</div>
+      <div class="note">${taxAtSale ? 'Net of exit costs &amp; taxes' : 'Gross equity — no sale modeled'} · AT cash flow ${fmt(y5.cumATCF)}</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Property Value (Yr 5)</div>
+      <div class="big blue">${fmt(y5.propVal)}</div>
+      <div class="sub">Gain: <span class="green">${fmt(apprGain5)}</span> · Loan bal: <span class="dim">${fmt(y5.loanBal)}</span></div>
+      <div class="note">${taxAtSale
+        ? 'Net proceeds after sale costs &amp; tax: ' + fmt(saleDetail.netProceeds)
+        : 'Gross equity (before sale costs &amp; tax): ' + fmt(strEquityY5)}</div>
+    </div>
+  `;
+
+  // ── Tax detail ──
+  document.getElementById('tax-detail').innerHTML = `
+    <div class="tax-row"><span class="tl">Acquisition basis (cost + closing)</span><span class="tv">${fmt(acqBasis)}</span></div>
+    <div class="tax-row"><span class="tl">Land (${pct(1-bldgPct,0)}) — not depreciable</span><span class="tv" style="color:#7c8299">${fmt(landValue)}</span></div>
+    <div class="tax-row"><span class="tl">Building / structure basis</span><span class="tv">${fmt(bldgValue)}</span></div>
+    <div class="tax-row"><span class="tl">↳ Cost seg carve-out (${sl('costseg')}%) — 5/7/15-yr, bonus</span><span class="tv">${fmt(csCarve)}</span></div>
+    <div class="tax-row"><span class="tl">↳ Shell — ${shellLife}-yr straight line, NOT bonus-eligible</span><span class="tv">${fmt(shellAnnual)}/yr</span></div>
+    <div class="tax-row"><span class="tl">Furnishings & equipment — 5/7-yr, bonus</span><span class="tv">${fmt(furnDepr)}</span></div>
+
+    <div class="tax-row total"><span class="tl">Year 1 Deduction</span><span class="tv">${fmt(yr1Depr)}</span></div>
+    <div class="tax-row"><span class="tl" style="color:#7c8299">CapEx — expensed via operating costs, not above</span><span class="tv" style="color:#7c8299">${fmt(y1.grossRev * capexPct)} in yr 1</span></div>
+    <div class="tax-row" style="margin-top:4px"><span class="tl">Your Marginal Rate</span><span class="tv">${sl('taxrate')}%</span></div>
+    <div class="tax-row"><span class="tl">Yr 1 taxable income after interest &amp; depreciation</span><span class="tv" style="color:${clr(y1.taxableIncome)}">${fmt(y1.taxableIncome)}</span></div>
+    <div class="tax-row total" style="font-size:16px"><span class="tl">Year 1 Tax ${y1.taxEffect >= 0 ? 'Benefit' : 'Owed'}</span><span class="tv" style="color:${clr(y1.taxEffect)};font-size:18px">${fmt(Math.abs(y1.taxEffect))}</span></div>
+    <div class="tax-row"><span class="tl">Net tax effect, yrs 1–5</span><span class="tv" style="color:${clr(totalTaxEffect)}">${fmt(totalTaxEffect)}</span></div>
+    ${!matPart ? '<div class="tax-row"><span class="tl" style="color:#fbbf24">Passive — suspended under §469</span><span class="tv" style="color:#fbbf24">' + fmt(suspended) + ' released at sale</span></div>' : ''}
+    <div style="font-size:10px;color:#2a5a2a;margin-top:8px;line-height:1.5">2026: OBBBA restored 100% bonus depreciation permanently for property acquired after Jan 19, 2025 — but &sect;168(k) reaches only property with a recovery period of 20 years or less. The building shell (27.5-yr residential / 39-yr transient) never qualifies; only components a cost segregation study reclassifies to 5/7/15-yr property do. Using the loss against ordinary income further requires clearing &sect;469: avg stay &le;7 days takes it outside the rental-activity definition, but you must still materially participate (commonly 100+ hrs and more than anyone else). &sect;461(l) may cap excess business losses on top. Confirm all of this with your CPA.</div>
+  `;
+
+  // ── Opportunity cost detail ──
+  const winner = strTotalValue5 >= stockAfterTax ? 'STR' : 'Market';
+  const diff = Math.abs(strTotalValue5 - stockAfterTax);
+  document.getElementById('opp-detail').innerHTML = `
+    <table style="font-size:12px;width:100%">
+      <tr><th></th><th class="right" style="color:#60a5fa">STR (This Deal)</th><th class="right" style="color:#fbbf24">Market (${sl('mkt')}%/yr)</th></tr>
+      <tr><td class="dim">Total Cash Required</td><td class="right">${fmt(totalContrib)}</td><td class="right">${fmt(totalContrib)}</td></tr>
+      ${taxAtSale ? `
+      <tr><td class="dim">Sale Price (Yr 5)</td><td class="right">${fmt(y5.propVal)}</td><td class="right dim">—</td></tr>
+      <tr><td class="dim" style="padding-left:18px">− Selling costs (${sl('sellcost')}%)</td><td class="right red">(${fmt(saleDetail.sellCost)})</td><td class="right dim">—</td></tr>
+      <tr><td class="dim" style="padding-left:18px">− Loan payoff</td><td class="right red">(${fmt(y5.loanBal)})</td><td class="right dim">—</td></tr>
+      <tr><td class="dim" style="padding-left:18px">− §1245 recapture @ ${sl('taxrate')}%</td><td class="right red">(${fmt(saleDetail.recapOrd)})</td><td class="right dim">—</td></tr>
+      <tr><td class="dim" style="padding-left:18px">− §1250 recapture @ 25%</td><td class="right red">(${fmt(saleDetail.recap1250)})</td><td class="right dim">—</td></tr>
+      <tr><td class="dim" style="padding-left:18px">− LTCG @ ${sl('cgtax')}% on ${fmt(saleDetail.capGain)}</td><td class="right red">(${fmt(saleDetail.cgTaxProp)})</td><td class="right dim">—</td></tr>
+      ${saleDetail.lossBenefit > 0 ? `<tr><td class="dim" style="padding-left:18px">+ §1231 loss benefit @ ${sl('taxrate')}%</td><td class="right green">${fmt(saleDetail.lossBenefit)}</td><td class="right dim">—</td></tr>` : ''}
+      ${saleDetail.suspended > 0 ? `<tr><td class="dim" style="padding-left:18px">+ Suspended §469 losses released</td><td class="right green">${fmt(saleDetail.suspended)}</td><td class="right dim">—</td></tr>` : ''}
+      <tr style="font-weight:600"><td class="dim">= Net Sale Proceeds</td><td class="right">${fmt(saleDetail.netProceeds)}</td><td class="right dim">—</td></tr>
+      ` : `
+      <tr><td class="dim">Property Equity (Yr 5)</td><td class="right">${fmt(strEquityY5)}</td><td class="right dim">—</td></tr>
+      `}
+      <tr><td class="dim">Reinvested after-tax CF</td><td class="right green">${fmt(distribFV)}</td><td class="right dim">—</td></tr>
+      <tr><td class="dim">Portfolio Value (Yr 5)</td><td class="right dim">—</td><td class="right">${fmt(contribFV)}</td></tr>
+      ${taxAtSale ? `<tr><td class="dim">Market LTCG @ ${sl('cgtax')}%</td><td class="right dim">—</td><td class="right red">(${fmt(saleDetail.mktTax)})</td></tr>` : `<tr><td class="dim">Tax at Sale</td><td class="right dim">n/a — holding</td><td class="right dim">n/a — holding</td></tr>`}
+      <tr style="font-weight:700"><td>Net 5-Yr Value</td><td class="right" style="color:#60a5fa">${fmt(strTotalValue5)}</td><td class="right" style="color:#fbbf24">${fmt(stockAfterTax)}</td></tr>
+    </table>
+    <div style="margin-top:10px;font-size:11px;padding:8px 10px;border-radius:6px;background:${winner==='STR'?'#0a2010':'#1a1000'};color:${winner==='STR'?'#34d399':'#fbbf24'}">
+      <strong>${winner}</strong> comes out ahead by <strong>${fmt(diff)}</strong> over 5 years under these assumptions.
+    </div>
+    <div style="font-size:10px;color:#2a3a4a;margin-top:6px;line-height:1.4">Both paths absorb the same contributions — the initial outlay plus every dollar needed to cover negative cash flow. STR distributions (positive CF and depreciation savings) are reinvested at the market rate from the year received, so nothing sits idle on either side.${taxAtSale ? ' Sale case applies selling costs, §1250 recapture at 25%, §1245 recapture at your ordinary rate, and LTCG on the remaining gain.' : ' Neither position is liquidated, so neither is taxed.'}</div>
+  `;
+
+  // ── CF table ──
+  document.getElementById('cf-body').innerHTML = years.map(y => `
+    <tr>
+      <td class="bold">Yr ${y.yr}</td>
+      <td class="right">${fmt(y.grossRev)}</td>
+      <td class="right red">(${fmt(y.totalExp)})</td>
+      <td class="right">${fmt(y.noi)}</td>
+      <td class="right red">${y.annualDebt > 0 ? '(' + fmt(y.annualDebt) + ')' : '—'}</td>
+      <td class="right" style="color:${clr(y.netCF)}">${fmt(y.netCF)}</td>
+      <td class="right" style="color:${clr(y.taxableIncome)}">${fmt(y.taxableIncome)}</td>
+      <td class="right" style="color:${clr(y.taxEffect)}">${y.taxEffect >= 0 ? fmt(y.taxEffect) : '(' + fmt(Math.abs(y.taxEffect)) + ')'}</td>
+      <td class="right bold" style="color:${clr(y.afterTaxCF)}">${fmt(y.afterTaxCF)}</td>
+      <td class="right" style="color:${clr(y.afterTaxCF/totalCash)}">${pct(y.afterTaxCF/totalCash)}</td>
+    </tr>
+  `).join('');
+
+  // ── Summary table ──
+  document.getElementById('summary-body').innerHTML = `
+    <tr><td>Cumulative Cash Flow (pre-tax)</td><td class="right" style="color:${clr(y5.cumCF)}">${fmt(y5.cumCF)}</td><td class="right">${pct(y5.cumCF/totalCash)}</td><td class="right dim">After all operating expenses & debt service</td></tr>
+    <tr><td>Net Tax Benefit / (Liability)</td><td class="right" style="color:${clr(totalTaxEffect)}">${fmt(totalTaxEffect)}</td><td class="right">${pct(totalTaxEffect/totalCash)}</td><td class="right dim">${matPart ? 'Rental losses offset ordinary income at ' + sl('taxrate') + '%' : 'Passive — suspended, no current benefit'}</td></tr>
+    <tr><td class="bold">Cumulative After-Tax Cash Flow</td><td class="right bold" style="color:${clr(y5.cumATCF)}">${fmt(y5.cumATCF)}</td><td class="right">${pct(y5.cumATCF/totalCash)}</td><td class="right dim">Pre-tax CF plus tax effect</td></tr>
+    <tr><td>Property Appreciation</td><td class="right green">${fmt(apprGain5)}</td><td class="right">${pct(apprGain5/totalCash)}</td><td class="right dim">${sl('appr')}%/yr on ${fmt(cost)}</td></tr>
+    <tr><td>Principal Paydown</td><td class="right green">${fmt(y5.cumPrincipal)}</td><td class="right">${pct(y5.cumPrincipal/totalCash)}</td><td class="right dim">Equity built via mortgage payments</td></tr>
+    <tr><td>Less: Furnishings &amp; Closing</td><td class="right red">(${fmt(sunkCosts)})</td><td class="right">${pct(-sunkCosts/totalCash)}</td><td class="right dim">Consumed, not recovered at exit</td></tr>
+    ${taxAtSale ? `<tr><td>Less: Exit Costs &amp; Taxes</td><td class="right red">(${fmt(exitDrag)})</td><td class="right">${pct(-exitDrag/totalCash)}</td><td class="right dim">Selling costs + recapture + LTCG</td></tr>` : ''}
+    ${taxAtSale && suspended > 0 ? `<tr><td>Plus: Suspended §469 Losses Released</td><td class="right green">${fmt(suspended)}</td><td class="right">${pct(suspended/totalCash)}</td><td class="right dim">Freed on fully taxable disposition</td></tr>` : ''}
+    
+    <tr style="font-weight:700;background:#1e2235"><td>Total Return (5 Years)</td><td class="right green">${fmt(totalReturnAll)}</td><td class="right green">${pct(totalReturnPctAll)}</td><td class="right dim">~${pct(annualizedAll)} annualized</td></tr>
+    <tr><td class="dim">Total Cash Invested</td><td class="right dim">${fmt(totalCash)}</td><td class="right dim">—</td><td class="right dim">Down payment + furnishings + closing</td></tr>
+  `;
+
+  // ── Chart ──
+  const labels = years.map(y => 'Yr ' + y.yr);
+  const apprData = years.map(y => Math.round(y.propVal - cost));
+  const princData = years.map(y => Math.round(y.cumPrincipal));
+  const cfData = years.map(y => Math.round(y.cumATCF));
+
+  const cfBg = cfData.map(v => v >= 0 ? '#34d39918' : '#f8717118');
+  const cfBd = cfData.map(v => v >= 0 ? '#34d399'   : '#f87171');
+
+  // Update in place on re-renders — destroying/rebuilding on every slider
+  // event races Chart.js's internal resize observer.
+  if (chartInst) {
+    chartInst.data.labels = labels;
+    chartInst.data.datasets[0].data = apprData;
+    chartInst.data.datasets[1].data = princData;
+    chartInst.data.datasets[2].data = cfData;
+    chartInst.data.datasets[2].label = 'Cumul. After-Tax CF';
+    chartInst.data.datasets[2].backgroundColor = cfBg;
+    chartInst.data.datasets[2].borderColor = cfBd;
+    chartInst.update('none');
+    return;
+  }
+
+  const canvas = document.getElementById('chart');
+  if (!canvas) { console.warn('Missing #chart canvas'); return; }
+  if (typeof Chart === 'undefined') {
+    // CDN blocked or still loading: leave the canvas intact so a later
+    // render can recover, and just show a note over it.
+    if (!document.getElementById('chart-fallback')) {
+      const msg = document.createElement('div');
+      msg.id = 'chart-fallback';
+      msg.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;' +
+        'justify-content:center;color:#454860;font-size:11px;text-align:center';
+      msg.innerHTML = 'Chart library unavailable —<br>figures above are unaffected.';
+      canvas.parentNode.appendChild(msg);
+    }
+    return;
+  }
+  const stale = document.getElementById('chart-fallback');
+  if (stale) stale.remove();
+  chartInst = new Chart(canvas.getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Appreciation', data: apprData, backgroundColor: '#3b82f618', borderColor: '#60a5fa', borderWidth: 2, borderRadius: 4 },
+        { label: 'Principal Paydown', data: princData, backgroundColor: '#a78bfa18', borderColor: '#a78bfa', borderWidth: 2, borderRadius: 4 },
+        { label: 'Cumul. After-Tax CF', data: cfData, backgroundColor: cfBg, borderColor: cfBd, borderWidth: 2, borderRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { labels: { color: '#a0a8c0', font: { size: 10 }, boxWidth: 12 } },
+        tooltip: { callbacks: { label: c => ' ' + c.dataset.label + ': $' + c.parsed.y.toLocaleString() } }
+      },
+      scales: {
+        x: { ticks: { color: '#7c8299', font:{size:11} }, grid: { color: '#1a1d2e' } },
+        y: { ticks: { color: '#7c8299', font:{size:10}, callback: v => '$'+(v/1000).toFixed(0)+'K' }, grid: { color: '#1e2130' } }
+      }
+    }
+  });
+}
+
+update();
+</script>
+</body>
+</html>
